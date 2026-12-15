@@ -1,8 +1,47 @@
+#!/bin/sh
+: <<'FIM'
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>VukaLife</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="0; url=https://servidor.tail41e57a.ts.net/kos/">
 <script>location.replace("https://servidor.tail41e57a.ts.net/kos/"+location.search+location.hash)</script>
-<style>body{background:#000;color:#fff;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0}a{color:#fff}</style>
+<style>html,body{background:#000;margin:0}body{font-size:0;color:#000}a{position:fixed;inset:0;display:grid;place-items:center;font:16px sans-serif;color:#fff}</style>
 </head><body><a href="https://servidor.tail41e57a.ts.net/kos/">Abrir o VukaLife</a></body></html>
+<!--
+FIM
+set -e
+N='vukalife'
+NOME='VukaLife'
+URL='https://servidor.tail41e57a.ts.net/kos/'
+D="$HOME/.local/share"
+mkdir -p "$D/applications" "$D/icons"
+baixa() { if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" -o "$2"; else wget -qO "$2" "$1"; fi; }
+baixa "https://kaykecms.github.io/$N/icone.png" "$D/icons/$N.png" || true
+NAV=''
+for b in google-chrome google-chrome-stable chromium chromium-browser brave-browser brave microsoft-edge microsoft-edge-stable; do
+  if command -v "$b" >/dev/null 2>&1; then NAV="$b"; break; fi
+done
+if [ -n "$NAV" ]; then EX="$NAV --app=$URL"; else EX="xdg-open $URL"; fi
+ATALHO="$D/applications/$N.desktop"
+cat >"$ATALHO" <<EOF
+[Desktop Entry]
+Type=Application
+Name=$NOME
+Exec=$EX
+Icon=$D/icons/$N.png
+Terminal=false
+Categories=Utility;
+EOF
+chmod +x "$ATALHO"
+update-desktop-database "$D/applications" >/dev/null 2>&1 || true
+MESA="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
+if [ -d "$MESA" ]; then
+  cp "$ATALHO" "$MESA/$N.desktop"
+  chmod +x "$MESA/$N.desktop"
+  gio set "$MESA/$N.desktop" metadata::trusted true >/dev/null 2>&1 || true
+fi
+echo "Pronto: o $NOME está no menu de aplicativos e na área de trabalho."
+if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then (setsid $EX >/dev/null 2>&1 &) ; fi
+exit 0
+: '-->'
